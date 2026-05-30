@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Enrichment System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-ai {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .section {
+            background: var(--card);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            header h1 {
+                font-size: 1.75rem;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--text);
+        }
+
+        input[type="text"],
+        input[type="url"] {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* Loading States */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .loading-subtext {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        /* Results */
+        .result-card {
+            background: var(--bg);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .result-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .result-meta {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .result-field {
+            background: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .result-field-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .result-field-value {
+            font-size: 0.9375rem;
+            color: var(--text);
+            word-break: break-word;
+        }
+
+        .result-field-value.empty {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .email-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .email-tag {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            font-family: monospace;
+        }
+
+        .outreach-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .outreach-box-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--success);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .outreach-text {
+            font-style: italic;
+            color: #166534;
+            line-height: 1.6;
+        }
+
+        /* Table View */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th {
+            background: var(--bg);
+            padding: 0.75rem;
+            text-align: left;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        tr:hover {
+            background: var(--bg);
+        }
+
+        .truncate {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .truncate:hover {
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        /* Status indicators */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            color: white;
+            font-weight: 600;
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s;
+            max-width: 400px;
+        }
+
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+        .toast-info { background: var(--primary); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Enriching company data...</div>
+        <div class="loading-subtext" id="loadingSubtext">This may take 10-30 seconds</div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="container">
+        <header>
+            <h1>🔍 Company Enrichment System</h1>
+            <p>AI-powered website analysis and business insight extraction <span class="badge badge-ai">AI Powered</span></p>
+        </header>
+
+        <!-- Enrich Section -->
+        <section class="section">
+            <h2 class="section-title">
+                <span>⚡</span> Enrich Company
+            </h2>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="websiteName">Website Name *</label>
+                    <input type="text" id="websiteName" placeholder="e.g., Example Tech Solutions" required>
+                </div>
+                <div class="form-group">
+                    <label for="companyUrl">Company URL *</label>
+                    <input type="url" id="companyUrl" placeholder="https://www.example.com" required>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="enrichBtn" onclick="enrichCompany()">
+                    <span>🚀</span> Enrich
+                </button>
+                <button class="btn btn-secondary" id="clearBtn" onclick="clearForm()">
+                    Clear
+                </button>
+            </div>
+
+            <!-- Single Result Display -->
+            <div id="singleResult" class="hidden"></div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <h2 class="section-title" style="margin: 0;">
+                    <span>📊</span> All Results
+                    <span class="badge badge-ai" id="resultCount">0 companies</span>
+                </h2>
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="showAllBtn" onclick="showAllResults()">
+                        <span>👁️</span> Show All Results
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearAllResults()">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <div id="allResults">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <p>No enriched companies yet. Use the form above to enrich a company.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        // Utility: Show toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Utility: Format field value
+        function formatField(value, type = 'text') {
+            if (!value || value === '' || value === 'N/A') {
+                return '<span class="empty">Not found</span>';
+            }
+            if (type === 'email' && Array.isArray(value)) {
+                if (value.length === 0) return '<span class="empty">No emails found</span>';
+                return `<div class="email-list">${value.map(e => `<span class="email-tag">${e}</span>`).join('')}</div>`;
+            }
+            return value;
+        }
+
+        // Utility: Render single company card
+        function renderCompanyCard(company) {
+            return `
+                <div class="result-card">
+                    <div class="result-header">
+                        <div>
+                            <div class="result-title">${company.website_name || 'Unknown'}</div>
+                            <div class="result-meta">${company.company_name || ''} • ${company.url || ''}</div>
+                        </div>
+                        <span class="status status-success">✓ Enriched</span>
+                    </div>
+                    <div class="result-grid">
+                        <div class="result-field">
+                            <div class="result-field-label">Company Name</div>
+                            <div class="result-field-value">${formatField(company.company_name)}</div>
+                        </div>
+                        <div class="result-field">
+                            <div class="result-field-label">Address</div>
+                            <div class="result-field-value">${formatField(company.address)}</div>
+                        </div>
+                        <div class="result-field">
+                            <div class="result-field-label">Phone</div>
+                            <div class="result-field-value">${formatField(company.mobile_number)}</div>
+                        </div>
+                        <div class="result-field">
+                            <div class="result-field-label">Email</div>
+                            <div class="result-field-value">${formatField(company.mail, 'email')}</div>
+                        </div>
+                        <div class="result-field">
+                            <div class="result-field-label">Core Service</div>
+                            <div class="result-field-value">${formatField(company.core_service)}</div>
+                        </div>
+                        <div class="result-field">
+                            <div class="result-field-label">Target Customer</div>
+                            <div class="result-field-value">${formatField(company.target_customer)}</div>
+                        </div>
+                        <div class="result-field" style="grid-column: 1 / -1;">
+                            <div class="result-field-label">Probable Pain Point</div>
+                            <div class="result-field-value">${formatField(company.probable_pain_point)}</div>
+                        </div>
+                    </div>
+                    <div class="outreach-box">
+                        <div class="outreach-box-label">💬 Suggested Outreach Opener</div>
+                        <div class="outreach-text">"${company.outreach_opener || 'No outreach message generated.'}"</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Enrich single company
+        async function enrichCompany() {
+            const nameInput = document.getElementById('websiteName');
+            const urlInput = document.getElementById('companyUrl');
+            const enrichBtn = document.getElementById('enrichBtn');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const singleResult = document.getElementById('singleResult');
+
+            const websiteName = nameInput.value.trim();
+            const url = urlInput.value.trim();
+
+            if (!websiteName || !url) {
+                showToast('Please fill in both Website Name and URL', 'error');
+                return;
+            }
+
+            // Show loading
+            enrichBtn.disabled = true;
+            loadingOverlay.classList.add('active');
+            singleResult.classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE}/enrich`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ website_name: websiteName, url: url })
+                });
+
+                const result = await response.json();
+
+                if (result.success && result.data) {
+                    singleResult.innerHTML = renderCompanyCard(result.data);
+                    singleResult.classList.remove('hidden');
+                    showToast(`✅ Enriched ${result.data.company_name || websiteName} in ${result.processing_time_ms}ms`, 'success');
+
+                    // Update result count
+                    updateResultCount();
+                } else {
+                    showToast(result.error || 'Enrichment failed', 'error');
+                }
+            } catch (error) {
+                showToast(`Error: ${error.message}`, 'error');
+            } finally {
+                enrichBtn.disabled = false;
+                loadingOverlay.classList.remove('active');
+            }
+        }
+
+        // Show all results
+        async function showAllResults() {
+            const showAllBtn = document.getElementById('showAllBtn');
+            const allResults = document.getElementById('allResults');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+
+            showAllBtn.disabled = true;
+            document.getElementById('loadingText').textContent = 'Loading results...';
+            document.getElementById('loadingSubtext').textContent = '';
+            loadingOverlay.classList.add('active');
+
+            try {
+                const response = await fetch(`${API_BASE}/results`);
+                const result = await response.json();
+
+                if (result.success && result.data.length > 0) {
+                    const tableHTML = `
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Website Name</th>
+                                        <th>Company</th>
+                                        <th>Core Service</th>
+                                        <th>Target Customer</th>
+                                        <th>Contact</th>
+                                        <th>Pain Point</th>
+                                        <th>Outreach</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${result.data.map(c => `
+                                        <tr>
+                                            <td><strong>${c.website_name || ''}</strong></td>
+                                            <td class="truncate">${c.company_name || ''}</td>
+                                            <td class="truncate">${c.core_service || ''}</td>
+                                            <td class="truncate">${c.target_customer || ''}</td>
+                                            <td>
+                                                ${c.mobile_number ? `<div>📞 ${c.mobile_number}</div>` : ''}
+                                                ${c.mail && c.mail.length > 0 ? `<div>✉️ ${c.mail.join(', ')}</div>` : ''}
+                                                ${c.address ? `<div>📍 ${c.address}</div>` : ''}
+                                                ${!c.mobile_number && (!c.mail || c.mail.length === 0) && !c.address ? '<span class="empty">No contact info</span>' : ''}
+                                            </td>
+                                            <td class="truncate">${c.probable_pain_point || ''}</td>
+                                            <td class="truncate">${c.outreach_opener || ''}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    allResults.innerHTML = tableHTML;
+                    showToast(`Loaded ${result.count} companies`, 'success');
+                } else {
+                    allResults.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📭</div>
+                            <p>No enriched companies yet.</p>
+                        </div>
+                    `;
+                }
+
+                updateResultCount(result.count);
+            } catch (error) {
+                showToast(`Error: ${error.message}`, 'error');
+            } finally {
+                showAllBtn.disabled = false;
+                loadingOverlay.classList.remove('active');
+                document.getElementById('loadingText').textContent = 'Enriching company data...';
+                document.getElementById('loadingSubtext').textContent = 'This may take 10-30 seconds';
+            }
+        }
+
+        // Update result count badge
+        async function updateResultCount(count) {
+            const badge = document.getElementById('resultCount');
+            if (count !== undefined) {
+                badge.textContent = `${count} compan${count === 1 ? 'y' : 'ies'}`;
+            } else {
+                try {
+                    const response = await fetch(`${API_BASE}/results`);
+                    const result = await response.json();
+                    badge.textContent = `${result.count} compan${result.count === 1 ? 'y' : 'ies'}`;
+                } catch (e) {
+                    badge.textContent = '0 companies';
+                }
+            }
+        }
+
+        // Clear form
+        function clearForm() {
+            document.getElementById('websiteName').value = '';
+            document.getElementById('companyUrl').value = '';
+            document.getElementById('singleResult').classList.add('hidden');
+        }
+
+        // Clear all results
+        async function clearAllResults() {
+            if (!confirm('Are you sure you want to clear all enriched data?')) return;
+
+            try {
+                await fetch(`${API_BASE}/results`, { method: 'DELETE' });
+                document.getElementById('allResults').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>All results cleared.</p>
+                    </div>
+                `;
+                document.getElementById('singleResult').classList.add('hidden');
+                updateResultCount(0);
+                showToast('All results cleared', 'info');
+            } catch (error) {
+                showToast('Failed to clear results', 'error');
+            }
+        }
+
+        // Initialize
+        updateResultCount();
+    </script>
+</body>
+</html>
